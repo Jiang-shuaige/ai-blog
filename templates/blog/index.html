@@ -1,0 +1,160 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}首页 - AI 个人博客{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">📚 最新博客</h1>
+        <p class="text-muted mb-0 small">
+            共 {{ page_obj.paginator.count }} 篇文章
+            {% if query %}· 搜索 “{{ query }}”{% endif %}
+        </p>
+    </div>
+    {% if user.is_authenticated %}
+    <a href="{% url 'create_blog' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> 发布新博客
+    </a>
+    {% endif %}
+</div>
+
+<!-- 筛选栏 -->
+<form method="get" action="{% url 'index' %}" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ query }}" class="form-control"
+                           placeholder="搜索标题、正文或摘要">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select" aria-label="按分类筛选">
+                    <option value="">全部分类</option>
+                    {% for category in categories %}
+                    <option value="{{ category.pk }}"
+                        {% if active_category == category.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select" aria-label="排序方式">
+                    <option value="new" {% if sort == 'new' %}selected{% endif %}>最新发布</option>
+                    <option value="hot" {% if sort == 'hot' %}selected{% endif %}>阅读最多</option>
+                    <option value="discussed" {% if sort == 'discussed' %}selected{% endif %}>讨论最多</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-outline-primary">筛选</button>
+            </div>
+        </div>
+        {% if query or active_category or sort != 'new' %}
+        <div class="mt-2 small">
+            <a href="{% url 'index' %}" class="text-decoration-none">
+                <i class="bi bi-x-circle"></i> 清除筛选条件
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</form>
+
+<div class="row g-4">
+    {% for blog in page_obj %}
+    <div class="col-md-6 col-lg-4">
+        <article class="card h-100 shadow-sm blog-card">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    {% if blog.category %}
+                    <span class="badge badge-soft">{{ blog.category.name }}</span>
+                    {% else %}
+                    <span class="badge bg-light text-secondary">未分类</span>
+                    {% endif %}
+                    <small class="text-muted text-nowrap">{{ blog.create_time|date:"m-d" }}</small>
+                </div>
+
+                <h2 class="h5 card-title fw-bold mb-2">
+                    <a href="{% url 'blog_detail' blog.pk %}" class="text-decoration-none">
+                        {{ blog.title }}
+                    </a>
+                </h2>
+
+                {% if blog.summary %}
+                <div class="ai-panel rounded-3 p-3 mb-3 small flex-grow-1">
+                    <div class="text-primary fw-bold mb-1"><i class="bi bi-stars"></i> AI 摘要</div>
+                    {{ blog.summary|truncatechars:90 }}
+                </div>
+                {% else %}
+                <p class="card-text text-muted small flex-grow-1">
+                    {{ blog.content|truncatechars:110 }}
+                </p>
+                {% endif %}
+
+                <div class="d-flex flex-wrap gap-3 text-muted small mt-auto pt-2 border-top">
+                    <span><i class="bi bi-person"></i> {{ blog.author.username }}</span>
+                    <span><i class="bi bi-eye"></i> {{ blog.views }}</span>
+                    <span><i class="bi bi-chat-dots"></i> {{ blog.comment_count }}</span>
+                    <span><i class="bi bi-clock"></i> {{ blog.reading_time }} 分钟</span>
+                </div>
+                <a href="{% url 'blog_detail' blog.pk %}" class="btn btn-outline-primary btn-sm mt-3">
+                    阅读全文 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </article>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="search-empty bg-white text-center py-5">
+            {% if query %}
+            <h4 class="h5">没有找到与 “{{ query }}” 相关的文章</h4>
+            <p class="text-muted">换个关键词试试，或 <a href="{% url 'index' %}">查看全部文章</a>。</p>
+            {% else %}
+            <h4 class="h5">📭 暂无博客内容</h4>
+            <p class="text-muted mb-3">发布第一篇文章，体验 AI 摘要、标题优化与内容润色。</p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'create_blog' %}" class="btn btn-primary">发布博客</a>
+            {% else %}
+            <a href="{% url 'register' %}" class="btn btn-primary">注册并开始写作</a>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="mt-5" aria-label="分页">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

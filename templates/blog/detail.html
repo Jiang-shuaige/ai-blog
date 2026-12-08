@@ -1,0 +1,179 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}{{ blog.title }} - AI 个人博客{% endblock %}
+{% block description %}{{ blog.summary|default:blog.content|truncatechars:120 }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">首页</a></li>
+        {% if blog.category %}
+        <li class="breadcrumb-item">
+            <a href="{% url 'index' %}?category={{ blog.category.pk }}" class="text-decoration-none">
+                {{ blog.category.name }}
+            </a>
+        </li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ blog.title|truncatechars:24 }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <article class="card shadow-sm">
+            <div class="card-body p-4 p-lg-5">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    {% if blog.category %}
+                    <span class="badge badge-soft">{{ blog.category.name }}</span>
+                    {% endif %}
+                    <span class="badge bg-light text-secondary">
+                        <i class="bi bi-clock"></i> 约 {{ blog.reading_time }} 分钟
+                    </span>
+                </div>
+
+                <h1 class="fw-bold mb-3">{{ blog.title }}</h1>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 text-muted small pb-3 mb-4 border-bottom">
+                    <span class="d-flex align-items-center gap-2">
+                        <span class="avatar">{{ blog.author.username|first|upper }}</span>
+                        {{ blog.author.username }}
+                    </span>
+                    <span><i class="bi bi-calendar3"></i> {{ blog.create_time|date:"Y年m月d日 H:i" }}</span>
+                    <span><i class="bi bi-eye"></i> {{ blog.views }} 次阅读</span>
+                    <span><i class="bi bi-chat-dots"></i> {{ comments|length }} 条评论</span>
+                    {% if blog.update_time > blog.create_time %}
+                    <span><i class="bi bi-pencil"></i> 更新于 {{ blog.update_time|date:"Y-m-d" }}</span>
+                    {% endif %}
+                </div>
+
+                {% if blog.summary %}
+                <div class="ai-panel rounded-3 p-4 mb-4">
+                    <h2 class="h6 fw-bold text-primary mb-2"><i class="bi bi-stars"></i> AI 智能摘要</h2>
+                    <p class="mb-0">{{ blog.summary }}</p>
+                </div>
+                {% endif %}
+
+                <div class="blog-content">{{ blog.content|linebreaks }}</div>
+
+                {% if user == blog.author or user.is_staff %}
+                <div class="d-flex gap-2 justify-content-end border-top pt-3 mt-4">
+                    <a href="{% url 'edit_blog' blog.pk %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-pencil-square"></i> 编辑
+                    </a>
+                    <form method="post" action="{% url 'delete_blog' blog.pk %}"
+                          onsubmit="return confirm('确定删除这篇文章吗？该操作不可恢复。');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash"></i> 删除
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </article>
+
+        <!-- 评论区 -->
+        <section class="card shadow-sm mt-4" id="comments">
+            <div class="card-body p-4">
+                <h2 class="h4 fw-bold mb-3">
+                    <i class="bi bi-chat-square-text"></i> 评论
+                    <span class="badge bg-secondary">{{ comments|length }}</span>
+                </h2>
+
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'add_comment' blog.pk %}" class="mb-4 p-3 bg-light rounded-3">
+                    {% csrf_token %}
+                    <label for="content" class="form-label fw-bold">发表你的看法</label>
+                    {{ comment_form.content }}
+                    {% for error in comment_form.content.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="text-muted">
+                            <i class="bi bi-stars"></i> 提交后自动进行 AI 情感分析
+                        </small>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-send"></i> 提交评论
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-light border mb-4">
+                    请 <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="alert-link">登录</a>
+                    或 <a href="{% url 'register' %}" class="alert-link">注册</a> 后参与讨论。
+                </div>
+                {% endif %}
+
+                {% for comment in comments %}
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar">{{ comment.author.username|first|upper }}</span>
+                            <div>
+                                <div class="fw-bold">{{ comment.author.username }}</div>
+                                <small class="text-muted">{{ comment.create_time|date:"Y-m-d H:i" }}</small>
+                            </div>
+                        </div>
+                        <div class="comment-sentiment">
+                            {% if comment.sentiment_level == 'positive' %}
+                            <span class="badge bg-success">😊 积极 {{ comment.sentiment|floatformat:2 }}</span>
+                            {% elif comment.sentiment_level == 'negative' %}
+                            <span class="badge bg-danger">😠 消极 {{ comment.sentiment|floatformat:2 }}</span>
+                            {% elif comment.sentiment_level == 'neutral' %}
+                            <span class="badge bg-secondary">😐 中性 {{ comment.sentiment|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="badge bg-light text-secondary">🧠 分析中</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="text-body">{{ comment.content|linebreaksbr }}</div>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-chat-dots fs-3 d-block mb-2"></i>
+                    暂无评论，来抢沙发吧！
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- 侧边栏 -->
+    <aside class="col-lg-4">
+        <div class="card shadow-sm sticky-lg-top" style="top: 88px;">
+            <div class="card-header bg-white border-0 pt-4 pb-0">
+                <h2 class="h5 fw-bold mb-0"><i class="bi bi-stars text-primary"></i> AI 为你推荐</h2>
+                <p class="text-muted small mb-0 mt-1">基于 TF-IDF 与余弦相似度的内容推荐</p>
+            </div>
+            <div class="card-body">
+                {% if recommended_blogs %}
+                <div class="list-group list-group-flush">
+                    {% for r_blog in recommended_blogs %}
+                    <a href="{% url 'blog_detail' r_blog.pk %}"
+                       class="list-group-item list-group-item-action px-0 border-0">
+                        <div class="fw-semibold">{{ r_blog.title }}</div>
+                        <small class="text-muted d-block mt-1">
+                            {{ r_blog.create_time|date:"Y-m-d" }} · {{ r_blog.views }} 次阅读
+                        </small>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">暂无相关文章，发布更多内容后即可获得推荐。</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="d-grid gap-2 mt-3">
+            <a href="{% url 'index' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> 返回首页
+            </a>
+            {% if user.is_authenticated %}
+            <a href="{% url 'create_blog' %}" class="btn btn-outline-primary">
+                <i class="bi bi-pencil-square"></i> 写一篇新文章
+            </a>
+            {% endif %}
+        </div>
+    </aside>
+</div>
+{% endblock %}

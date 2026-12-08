@@ -1,0 +1,55 @@
+{% if form.non_field_errors %}
+<div class="alert alert-danger">
+    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+</div>
+{% endif %}
+
+<div class="mb-3">
+    <label for="{{ form.title.id_for_label }}" class="form-label fw-bold">
+        博客标题 <span class="text-danger">*</span>
+        <span class="text-muted small fw-normal">（可让 AI 根据正文生成/优化）</span>
+    </label>
+    <div class="input-group">
+        {{ form.title }}
+        <button type="button" class="btn btn-outline-primary" id="ai_title_btn">
+            <i class="bi bi-magic"></i> AI 优化标题
+        </button>
+    </div>
+    {% for error in form.title.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ form.category.id_for_label }}" class="form-label fw-bold">博客分类</label>
+    {{ form.category }}
+    {% for error in form.category.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+</div>
+
+<div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <label for="{{ form.content.id_for_label }}" class="form-label fw-bold mb-0">
+            博客正文 <span class="text-danger">*</span>
+        </label>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="ai_polish_btn">
+            <i class="bi bi-stars"></i> AI 润色正文
+        </button>
+    </div>
+    {{ form.content }}
+    {% for error in form.content.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+    <div class="form-text">至少 20 个字符；AI 润色会覆盖当前正文，建议先保留原稿。</div>
+</div>
+
+<div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <label for="{{ form.summary.id_for_label }}" class="form-label fw-bold mb-0">
+            博客摘要
+        </label>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="ai_summary_btn">
+            <i class="bi bi-file-text"></i> AI 生成摘要
+        </button>
+    </div>
+    {{ form.summary }}
+    {% for error in form.summary.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+    <div class="form-text">留空时，发布后自动生成摘要。</div>
+</div>
+
+<div id="ai-status" class="small" role="status" aria-live="polite"></div>

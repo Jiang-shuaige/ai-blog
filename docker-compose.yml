@@ -1,0 +1,63 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  web:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?请在 .env 中设置 DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DATABASE_PATH: /app/data/db.sqlite3
+      REDIS_URL: redis://redis:6379/1
+      CELERY_TASK_ALWAYS_EAGER: "False"
+      # 本地 HTTP 调试用；配置 HTTPS 后改为 True
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-False}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-False}
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             gunicorn ai_blog.wsgi:application --bind 0.0.0.0:8000
+             --workers 3 --timeout 60 --access-logfile -"
+    volumes:
+      - app_data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?请在 .env 中设置 DJANGO_SECRET_KEY}
+      DATABASE_PATH: /app/data/db.sqlite3
+      REDIS_URL: redis://redis:6379/1
+      CELERY_TASK_ALWAYS_EAGER: "False"
+    command: celery -A ai_blog worker --loglevel=info --concurrency=2
+    volumes:
+      - app_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  app_data:
+  redis_data:
