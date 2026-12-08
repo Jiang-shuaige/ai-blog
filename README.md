@@ -9,9 +9,6 @@
 评论情感分析与相关内容推荐，全部具备**失败降级**能力；配套单元测试、CI、Docker 部署与
 可复现的推荐算法离线评测。
 
-> 这个仓库同时是一份可写入简历的项目材料，简历措辞与面试追问见
-> [docs/简历项目经历.md](docs/简历项目经历.md)。
-
 ---
 
 ## 目录
@@ -252,7 +249,6 @@ ai_blog/
 │   ├── decorators.py        # 登录 JSON 校验、限流
 │   └── migrations/
 ├── templates/               # Bootstrap 5 响应式模板
-├── docs/简历项目经历.md      # 简历措辞、面试追问
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
@@ -279,5 +275,4 @@ ai_blog/
 
 ---
 
-如果这个项目对你有帮助，欢迎 Star。简历措辞与面试准备见
-[docs/简历项目经历.md](docs/简历项目经历.md)。
+如果这个项目对你有帮助，欢迎 Star。
